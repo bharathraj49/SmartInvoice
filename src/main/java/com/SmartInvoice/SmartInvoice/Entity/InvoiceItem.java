@@ -1,3 +1,4 @@
+
 package com.SmartInvoice.SmartInvoice.Entity;
 
 import jakarta.persistence.*;

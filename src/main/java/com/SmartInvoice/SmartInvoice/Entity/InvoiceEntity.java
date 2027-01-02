@@ -1,5 +1,5 @@
 package com.SmartInvoice.SmartInvoice.Entity;
-import com.SmartInvoice.SmartInvoice.Entity.InvoiceItem;
+
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -38,6 +38,27 @@ public class InvoiceEntity {
     private String verificationStatus;
 
     public InvoiceEntity() {
+    }
+
+
+    public InvoiceEntity(
+            String vendor,
+            String invoiceNumber,
+            LocalDate invoiceDate,
+            LocalDate dueDate,
+            BigDecimal subtotal,
+            BigDecimal tax,
+            BigDecimal total,
+            String verificationStatus
+    ) {
+        this.vendor = vendor;
+        this.invoiceNumber = invoiceNumber;
+        this.invoiceDate = invoiceDate;
+        this.dueDate = dueDate;
+        this.subtotal = subtotal;
+        this.tax = tax;
+        this.total = total;
+        this.verificationStatus = verificationStatus;
     }
 
 
@@ -105,11 +126,31 @@ public class InvoiceEntity {
         return lineItems;
     }
 
+    public void setLineItems(List<InvoiceItem> lineItems) {
+        this.lineItems.clear();
+
+        if (lineItems != null) {
+            for (InvoiceItem item : lineItems) {
+                addLineItem(item);
+            }
+        }
+    }
+
     public String getVerificationStatus() {
         return verificationStatus;
     }
 
     public void setVerificationStatus(String verificationStatus) {
         this.verificationStatus = verificationStatus;
+    }
+
+    public void addLineItem(InvoiceItem item) {
+        lineItems.add(item);
+        item.setInvoice(this);
+    }
+
+    public void removeLineItem(InvoiceItem item) {
+        lineItems.remove(item);
+        item.setInvoice(null);
     }
 }

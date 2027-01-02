@@ -1,11 +1,12 @@
 package com.SmartInvoice.SmartInvoice.Service;
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceDTO;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.util.UriComponentsBuilder;
-
+import org.springframework.web.client.HttpServerErrorException;
 import java.util.List;
 import java.util.Map;
 
@@ -27,7 +28,7 @@ public class GeminiService {
 
     }
 
-    public String extractInvoiceDetails(String invoiceText) {
+    public InvoiceDTO extractInvoiceDetails(String invoiceText) {
 
         String prompt = """
                 Extract invoice information from the text below.
@@ -104,13 +105,17 @@ public class GeminiService {
                 );
             }
 
-            return textNode.asText();
+            return objectMapper.readValue(
+                    textNode.asText(),
+                    InvoiceDTO.class
+            );
 
-        } catch (Exception e) {
+        }  catch (Exception e) {
+
             throw new RuntimeException(
-                    "Failed to extract invoice details: " + e.getMessage(),
-                    e
+                    "Failed to extract invoice details: " + e.getMessage(), e
             );
         }
+
     }
 }

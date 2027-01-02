@@ -1,5 +1,7 @@
 package com.SmartInvoice.SmartInvoice.Controller;
 
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceDTO;
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceProcessingResponseDTO;
 import com.SmartInvoice.SmartInvoice.Service.InvoiceService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -20,11 +22,12 @@ public class InvoiceUploadController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<String> uploadPdf(@PathVariable("file") MultipartFile file) throws IOException {
+    public ResponseEntity<InvoiceProcessingResponseDTO> uploadPdf(@PathVariable("file") MultipartFile file) throws IOException {
         if (file.isEmpty()) {
-            return ResponseEntity.badRequest().body("Please upload a PDF file");
+            return ResponseEntity.badRequest().build();
         }
-        String extractedText = invoiceService.InvoiceProcess(file);
+
+        InvoiceProcessingResponseDTO extractedText = invoiceService.InvoiceProcess(file);
 
         return ResponseEntity.ok(extractedText);
     }

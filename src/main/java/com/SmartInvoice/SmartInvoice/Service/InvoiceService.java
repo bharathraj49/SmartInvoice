@@ -1,7 +1,13 @@
 package com.SmartInvoice.SmartInvoice.Service;
 
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceDTO;
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceItemDTO;
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceProcessingResponseDTO;
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceVerificationDTO;
 import com.SmartInvoice.SmartInvoice.Entity.InvoiceEntity;
+import com.SmartInvoice.SmartInvoice.Entity.InvoiceItem;
 import com.SmartInvoice.SmartInvoice.Repository.InvoiceRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -15,23 +21,59 @@ public class InvoiceService {
     private final InvoiceRepository invoiceRepository;
     private  final PdfService pdfService;
     private final GeminiService geminiservice;
-    public InvoiceService(InvoiceRepository invoiceRepository,PdfService pdfService,GeminiService geminiService) {
+    private final InvoiceVerificationService  invoiceVerificationService;
+    public InvoiceService(InvoiceRepository invoiceRepository,PdfService pdfService,GeminiService geminiService,InvoiceVerificationService invoiceVerificationService) {
         this.invoiceRepository = invoiceRepository;
         this.pdfService=pdfService;
         this.geminiservice=geminiService;
+        this.invoiceVerificationService= invoiceVerificationService;
     }
 
-
-    public InvoiceEntity saveInvoice(InvoiceEntity invoice){
-        boolean exists = invoiceRepository.existsByVendorIgnoreCaseAndInvoiceNumber(invoice.getVendor(),invoice.getInvoiceNumber());
-        if(exists){
+@Transactional
+    public InvoiceEntity saveInvoice(InvoiceDTO invoice,InvoiceVerificationDTO verificationService) {
+        boolean exists = invoiceRepository.existsByVendorIgnoreCaseAndInvoiceNumber(invoice.getVendor(), invoice.getInvoiceNumber());
+        if (exists) {
             throw new RuntimeException("Already this invoice present");
         }
-        return invoiceRepository.save(invoice);
+        InvoiceEntity invoiceEntity= convertToEntity(invoice,verificationService);
+    InvoiceEntity savedInvoice = invoiceRepository.save(invoiceEntity);
 
-
+   return savedInvoice;
     }
 
+
+    private InvoiceEntity convertToEntity(
+            InvoiceDTO invoice,
+            InvoiceVerificationDTO verification) {
+
+        InvoiceEntity entity = new InvoiceEntity();
+
+        entity.setVendor(invoice.getVendor());
+        entity.setInvoiceNumber(invoice.getInvoiceNumber());
+        entity.setInvoiceDate(invoice.getInvoiceDate());
+        entity.setDueDate(invoice.getDueDate());
+        entity.setSubtotal(invoice.getSubtotal());
+        entity.setTax(invoice.getTax());
+        entity.setTotal(invoice.getTotal());
+
+        entity.setVerificationStatus(verification.getStatus());
+
+        for (InvoiceItemDTO dto : invoice.getLineItems()) {
+
+            InvoiceItem item = new InvoiceItem();
+
+            item.setDescription(dto.getDescription());
+            item.setQuantity(dto.getQuantity());
+            item.setUnitPrice(dto.getUnitPrice());
+            item.setAmount(dto.getAmount());
+
+            entity.addLineItem(item);
+        }
+
+        return entity;
+    }
+
+   @Transactional
     public List<InvoiceEntity> getAllInvoice(){
         return invoiceRepository.findAll();
     }
@@ -49,14 +91,41 @@ public class InvoiceService {
         List<InvoiceEntity> invoice = invoiceRepository.findByVendorIgnoreCase(vendor);
         return invoice;
     }
-    public String InvoiceProcess(MultipartFile file) throws IOException {
-        String text = pdfService.BytePdfToDocument(file);
-        if(text==null || text.isBlank()){
+
+    @Transactional
+    public InvoiceProcessingResponseDTO InvoiceProcess(MultipartFile file)
+            throws IOException {
+
+
+        String invoiceText = pdfService.BytePdfToDocument(file);
+
+        if (invoiceText == null || invoiceText.isBlank()) {
             throw new IllegalArgumentException(
-                    "No readable text found in the PDF. OCR may be required."
+                    "No readable text found in PDF"
             );
         }
-        return geminiservice.extractInvoiceDetails(text);
+
+
+        InvoiceDTO invoice =
+                geminiservice.extractInvoiceDetails(invoiceText);
+
+
+        InvoiceVerificationDTO verification =
+                invoiceVerificationService.verifyInvoice(invoice);
+
+
+        InvoiceEntity savedInvoice =
+                saveInvoice(invoice, verification);
+
+
+        InvoiceProcessingResponseDTO response =
+                new InvoiceProcessingResponseDTO();
+
+        response.setInvoice(invoice);
+        response.setVerification(verification);
+
+        return response;
     }
+
 
 }

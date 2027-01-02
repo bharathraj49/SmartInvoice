@@ -1,7 +1,10 @@
 package com.SmartInvoice.SmartInvoice.Controller;
 
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceProcessingResponseDTO;
+import com.SmartInvoice.SmartInvoice.DTO.InvoiceVerificationDTO;
 import com.SmartInvoice.SmartInvoice.Entity.InvoiceEntity;
 import com.SmartInvoice.SmartInvoice.Service.InvoiceService;
+import jakarta.transaction.Transactional;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -18,10 +21,7 @@ public class InvoiceContoller {
         this.invoiceService = invoiceService;
     }
 
-    @PostMapping("/save")
-    public ResponseEntity<InvoiceEntity> saveInvoice(@RequestBody InvoiceEntity invoiceEntity){
-        return ResponseEntity.ok(invoiceService.saveInvoice(invoiceEntity));
-    }
+
 
     @GetMapping
     public ResponseEntity<List<InvoiceEntity>> getAllInvoice(){
@@ -31,7 +31,7 @@ public class InvoiceContoller {
      public ResponseEntity<InvoiceEntity> getByInvoiceNumber(@PathVariable String invoiceNumber){
         return ResponseEntity.ok(invoiceService.getInvoice(invoiceNumber));
     }
-    @GetMapping("{id}")
+    @GetMapping("/{id}")
     public ResponseEntity<InvoiceEntity> getById(@PathVariable Long id){
         return ResponseEntity.ok(invoiceService.getInvoiceById(id));
     }
