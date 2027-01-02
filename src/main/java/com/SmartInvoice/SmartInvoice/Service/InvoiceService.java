@@ -14,9 +14,11 @@ public class InvoiceService {
 
     private final InvoiceRepository invoiceRepository;
     private  final PdfService pdfService;
-    public InvoiceService(InvoiceRepository invoiceRepository,PdfService pdfService) {
+    private final GeminiService geminiservice;
+    public InvoiceService(InvoiceRepository invoiceRepository,PdfService pdfService,GeminiService geminiService) {
         this.invoiceRepository = invoiceRepository;
         this.pdfService=pdfService;
+        this.geminiservice=geminiService;
     }
 
 
@@ -54,7 +56,7 @@ public class InvoiceService {
                     "No readable text found in the PDF. OCR may be required."
             );
         }
-        return text;
+        return geminiservice.extractInvoiceDetails(text);
     }
 
 }
